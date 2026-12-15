@@ -1,250 +1,921 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>Study Timetable with White Noise</title>
-<style>
-  body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    display: flex;
-    height: 100vh;
-  }
-  #left {
-    width: 30%;
-    background: #111;
-    color: white;
-    padding: 20px;
-  }
-  #left h2 {
-    margin-top: 0;
-    letter-spacing: 2px;
-  }
-  .item {
-    margin: 10px 0;
-    opacity: 0.4;
-  }
-  .active {
-    opacity: 1;
-    font-weight: bold;
-  }
-  #right {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background: #f5f5f5;
-  }
-  #time {
-    font-size: 64px;
-    margin-bottom: 20px;
-  }
-  button {
-    font-size: 18px;
-    padding: 10px 20px;
-    margin: 5px; /* 버튼 간 간격 추가 */
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>시험용 타이머</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      background: linear-gradient(135deg, #111827, #1e3a8a);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+    }
+
+    .header p {
+      margin: 0;
+      color: #cbd5e1;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    .current-date {
+      text-align: center;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .current-time {
+      text-align: center;
+      font-size: 48px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+      color: #facc15;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      min-height: 35px;
+      margin-bottom: 10px;
+    }
+
+    .exam-name {
+      text-align: center;
+      font-size: 18px;
+      color: #93c5fd;
+      min-height: 28px;
+      margin-bottom: 15px;
+    }
+
+    .countdown {
+      text-align: center;
+      font-size: 76px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      margin: 15px 0;
+      color: #ffffff;
+    }
+
+    .countdown.warning {
+      color: #fb923c;
+      animation: blink 1s infinite;
+    }
+
+    .countdown.danger {
+      color: #ef4444;
+      animation: blink 0.5s infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0.45;
+      }
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 16px;
+      background: #334155;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 20px 0;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #facc15, #ef4444);
+      transition: width 0.5s linear;
+    }
+
+    .info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .info-box {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .info-box .label {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .info-box .value {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .button-area {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      background: #2563eb;
+    }
+
+    button:hover {
+      filter: brightness(1.15);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .sound-button {
+      background: #16a34a;
+    }
+
+    .test-button {
+      background: #9333ea;
+    }
+
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 570px;
+      overflow-y: auto;
+    }
+
+    .schedule-item {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 12px;
+      background: #1e293b;
+      border-left: 5px solid #64748b;
+    }
+
+    .schedule-item.exam {
+      border-left-color: #3b82f6;
+    }
+
+    .schedule-item.break {
+      border-left-color: #22c55e;
+    }
+
+    .schedule-item.active {
+      background: #1d4ed8;
+      transform: scale(1.02);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.5);
+    }
+
+    .schedule-item.finished {
+      opacity: 0.45;
+    }
+
+    .schedule-time {
+      font-size: 15px;
+      font-weight: bold;
+      color: #facc15;
+    }
+
+    .schedule-name {
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    .schedule-type {
+      margin-top: 4px;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .notice {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #172554;
+      color: #bfdbfe;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .sound-state {
+      text-align: center;
+      margin-top: 12px;
+      color: #86efac;
+      font-size: 14px;
+    }
+
+    @media (max-width: 800px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .countdown {
+        font-size: 58px;
+      }
+
+      .current-time {
+        font-size: 38px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<div id="left">
-  <h2>TIMETABLE</h2>
-  <div id="schedule"></div>
-</div>
+  <div class="container">
 
-<div id="right">
-  <div id="time">--:--:--</div>
-  <button onclick="ensureAudioContextAndPlayBell()">🔔 종소리 테스트</button>
-  <button onclick="toggleWhiteNoise()" id="whiteNoiseButton">😴 백색소음 켜기</button>
-</div>
+    <div class="header">
+      <h1>📝 시험용 타이머</h1>
+      <p>현재 컴퓨터 시간과 자동으로 동기화됩니다.</p>
+    </div>
 
-<script>
-let audioCtx = null; // 모든 오디오에 사용할 단일 AudioContext
+    <div class="layout">
 
-// AudioContext가 없으면 생성하고, 활성화 상태인지 확인
-function getOrCreateAudioContext() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  // suspend 상태일 경우 resume (사용자 제스처가 있어야 함)
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(e => console.error("AudioContext resume failed:", e));
-  }
-  return audioCtx;
-}
+      <!-- 왼쪽: 현재 상태 -->
+      <div class="card">
 
-/* ====== 사운드 ====== */
-let soundEnabled = false;
+        <h2>⏰ 현재 시간</h2>
 
-// 종소리 활성화 및 재생 시작
-function ensureAudioContextAndPlayBell() {
-  getOrCreateAudioContext(); // 오디오 컨텍스트가 존재하고 활성화되도록 함
-  playMelody();
-  soundEnabled = true;
-  alert("종소리 활성화 완료");
-}
+        <div id="currentDate" class="current-date">
+          날짜 확인 중
+        </div>
 
-/* 🎵 멜로디 (0 = 쉼표) - 레장조 기반 */
-const melody = [
-  // 레장조 '도미솔미 도미솔미' (실제 음은 레-파#-라-파# 레-파#-라-파#)
-  293.66, 369.99, 440.00, 369.99, // D4(레) F#4(파#) A4(라) F#4(파#)
-  293.66, 369.99, 440.00, 369.99, // D4(레) F#4(파#) A4(라) F#4(파#)
+        <div id="currentTime" class="current-time">
+          00:00:00
+        </div>
 
-  // 높은 레장조 스케일 하행 '도 시 라 솔 파 미 레 도' (실제 음은 높은 레-도#-시-라-솔-파#-미-레)
-  587.33, // D5(높은 레)
-  554.37, // C#5(높은 도#)
-  493.88, // B4(시)
-  440.00, // A4(라)
-  392.00, // G4(솔)
-  369.99, // F#4(파#)
-  329.63, // E4(미)
-  293.66, // D4(레)
+        <div id="status" class="status">
+          시간표 확인 중
+        </div>
 
-  // 도(쉬고)(낮은)시(쉬고)도 (실제 음은 레(쉬고)도#(쉬고)레)
-  293.66, // D4(레)
-  0,      // 쉼표
-  277.18, // C#4(도#) - '낮은 시' 느낌
-  0,      // 쉼표
-  293.66  // D4(레)
-];
+        <div id="examName" class="exam-name">
+          -
+        </div>
 
+        <div id="countdown" class="countdown">
+          00:00:00
+        </div>
 
-function playMelody() {
-  if (!audioCtx) {
-    console.warn("AudioContext not initialized for melody.");
-    return;
-  }
-  let t = audioCtx.currentTime;
+        <div class="progress-container">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
 
-  // 120 BPM에 맞춰 템포 조정
-  // 1분(60초) = 120박자 -> 1박자(4분음표) = 0.5초
-  // 8분음표 간격으로 생각해서, 각 음정이 시작되는 간격(stepDuration)을 0.25초로 조정
-  const noteDuration = 0.22; // 음이 실제로 울리는 시간 (0.25초보다 약간 짧게)
-  const stepDuration = 0.25; // 다음 음이 시작될 때까지의 총 시간 (8분음표 간격)
+        <div class="info">
+          <div class="info-box">
+            <div class="label">시작 시간</div>
+            <div id="startTime" class="value">-</div>
+          </div>
 
-  melody.forEach(freq => {
-    if (freq === 0) {
-      // 쉼표도 동일한 박자로
-      t += stepDuration;
-      return;
-    }
+          <div class="info-box">
+            <div class="label">종료 시간</div>
+            <div id="endTime" class="value">-</div>
+          </div>
+        </div>
 
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+        <div class="button-area">
+          <button id="soundButton" class="sound-button">
+            🔊 소리 활성화
+          </button>
 
-    osc.type = "triangle"; // 종 느낌
-    osc.frequency.value = freq;
+          <button id="testButton" class="test-button">
+            🔔 비프음 테스트
+          </button>
+        </div>
 
-    gain.gain.setValueAtTime(0.3, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + noteDuration);
+        <div id="soundState" class="sound-state">
+          소리가 비활성화되어 있습니다.
+        </div>
 
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
+        <div class="notice">
+          시험 시작과 종료 시 비프음 및 안내방송이 재생됩니다.
+          브라우저의 소리 차단을 피하려면 시험 전에
+          <b>소리 활성화</b> 버튼을 한 번 눌러주세요.
+        </div>
 
-    osc.start(t);
-    osc.stop(t + noteDuration);
+      </div>
 
-    t += stepDuration; // 다음 음의 시작 시간으로 이동
-  });
-}
+      <!-- 오른쪽: 시간표 -->
+      <div class="card">
 
-/* ====== 백색소음 ====== */
-let whiteNoiseSource = null;
-let whiteNoiseGainNode;
+        <h2>📋 시험 시간표</h2>
 
-function toggleWhiteNoise() {
-  const button = document.getElementById('whiteNoiseButton');
-  getOrCreateAudioContext(); // 오디오 컨텍스트가 존재하고 활성화되도록 함
+        <div id="scheduleList" class="schedule-list"></div>
 
-  if (whiteNoiseSource) { // 백색소음이 재생 중이면 중지
-    whiteNoiseSource.stop(); // ScriptProcessorNode는 stop() 호출 가능
-    whiteNoiseSource.disconnect();
-    whiteNoiseGainNode.disconnect();
-    whiteNoiseSource = null;
-    button.textContent = "😴 백색소음 켜기";
-    console.log("백색소음 중지");
-  } else { // 백색소음이 재생 중이 아니면 시작
-    // ScriptProcessorNode (deprecated지만 간단한 백색소음 구현에 사용)
-    whiteNoiseSource = audioCtx.createScriptProcessor(4096, 0, 1);
-    whiteNoiseSource.onaudioprocess = function(e) {
-      const output = e.outputBuffer.getChannelData(0);
-      for (let i = 0; i < output.length; i++) {
-        output[i] = Math.random() * 2 - 1; // -1에서 1 사이의 랜덤 값으로 백색소음 생성
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    /*
+      ==========================================
+      시험 시간표 수정 부분
+      ==========================================
+
+      start: 시작 시간
+      end: 종료 시간
+      name: 시험 또는 일정 이름
+      type: exam 또는 break
+
+      예시:
+      {
+        start: "08:40",
+        end: "09:30",
+        name: "국어",
+        type: "exam"
       }
-    };
+    */
 
-    whiteNoiseGainNode = audioCtx.createGain();
-    whiteNoiseGainNode.gain.value = 0.02; // 백색소음 볼륨 조절 (더 낮춤)
+    const examSchedule = [
+      {
+        start: "08:40",
+        end: "09:30",
+        name: "국어",
+        type: "exam"
+      },
+      {
+        start: "09:30",
+        end: "09:40",
+        name: "쉬는 시간",
+        type: "break"
+      },
+      {
+        start: "09:40",
+        end: "10:30",
+        name: "수학",
+        type: "exam"
+      },
+      {
+        start: "10:30",
+        end: "10:40",
+        name: "쉬는 시간",
+        type: "break"
+      },
+      {
+        start: "10:40",
+        end: "11:30",
+        name: "영어",
+        type: "exam"
+      },
+      {
+        start: "11:30",
+        end: "11:40",
+        name: "쉬는 시간",
+        type: "break"
+      },
+      {
+        start: "11:40",
+        end: "12:30",
+        name: "탐구",
+        type: "exam"
+      }
+    ];
 
-    whiteNoiseSource.connect(whiteNoiseGainNode);
-    whiteNoiseGainNode.connect(audioCtx.destination);
-    // Note: ScriptProcessorNode의 start()는 명시적으로 호출할 필요 없음, connect() 되면 시작됨
-    // 다만, 웹킷 기반 브라우저에서 문제 발생 시 `whiteNoiseSource.buffer = audioCtx.createBuffer(1, 4096, audioCtx.sampleRate); whiteNoiseSource.loop = true;` 등으로 대체 시도
+    let audioContext = null;
+    let soundEnabled = false;
 
-    button.textContent = "🔊 백색소음 끄기";
-    console.log("백색소음 시작");
-  }
-}
+    /*
+      같은 시험의 시작·종료 안내가
+      여러 번 반복되지 않도록 기록하는 공간
+    */
+    const announcedEvents = new Set();
 
-/* ====== 시간표 ====== */
-const timetable = [
-  { name: "1교시", start: "08:40", end: "10:00" }, // 80분
-  { name: "쉬는시간", start: "10:00", end: "10:20" }, // 20분
-  { name: "2교시", start: "10:20", end: "11:30" }, // 70분
-  { name: "점심", start: "11:30", end: "12:30" },    // 60분 (고정)
-  { name: "3교시", start: "12:30", end: "13:40" }, // 70분
-  { name: "쉬는시간", start: "13:40", end: "14:00" }, // 20분
-  { name: "4교시", start: "14:00", end: "15:10" },  // 70분
-  { name: "쉬는시간", start: "15:10", end: "15:30" }, // 20분
-  { name: "5교시", start: "15:30", end: "16:30" }  // 60분
-];
+    const currentDateElement = document.getElementById("currentDate");
+    const currentTimeElement = document.getElementById("currentTime");
+    const statusElement = document.getElementById("status");
+    const examNameElement = document.getElementById("examName");
+    const countdownElement = document.getElementById("countdown");
+    const progressBarElement = document.getElementById("progressBar");
+    const startTimeElement = document.getElementById("startTime");
+    const endTimeElement = document.getElementById("endTime");
+    const scheduleListElement = document.getElementById("scheduleList");
+    const soundButton = document.getElementById("soundButton");
+    const testButton = document.getElementById("testButton");
+    const soundStateElement = document.getElementById("soundState");
 
-// 페이지 로드 시 시간표 항목들을 한 번만 생성
-document.addEventListener("DOMContentLoaded", () => {
-  const scheduleBox = document.getElementById("schedule");
-  timetable.forEach((t, index) => {
-    const div = document.createElement("div");
-    div.className = "item";
-    div.id = `item-${index}`; // 고유 ID 추가
-    div.textContent = `${t.name} ${t.start}–${t.end}`;
-    scheduleBox.appendChild(div);
-  });
-  // 초기 시간 표시
-  tick();
-});
+    /*
+      시간을 "분"으로 변환
+      예: 08:40 -> 520
+    */
+    function timeToMinutes(timeText) {
+      const [hour, minute] = timeText.split(":").map(Number);
+      return hour * 60 + minute;
+    }
 
-function tick() {
-  const now = new Date();
-  const h = String(now.getHours()).padStart(2,"0");
-  const m = String(now.getMinutes()).padStart(2,"0");
-  const s = String(now.getSeconds()).padStart(2,"0");
-  const hm = `${h}:${m}`;
+    /*
+      현재 시각을 "분"으로 변환
+    */
+    function getCurrentMinutes(date) {
+      return date.getHours() * 60 + date.getMinutes();
+    }
 
-  document.getElementById("time").innerText = `${h}:${m}:${s}`;
+    /*
+      시각을 두 자리 숫자로 표시
+    */
+    function twoDigits(number) {
+      return String(number).padStart(2, "0");
+    }
 
-  timetable.forEach((t, index) => {
-    const itemDiv = document.getElementById(`item-${index}`); // 고유 ID로 요소를 가져옴
-    if (itemDiv) { // 요소가 존재하는지 확인
-      if (hm >= t.start && hm < t.end) {
-        itemDiv.classList.add("active");
-      } else {
-        itemDiv.classList.remove("active");
+    /*
+      밀리초를 시:분:초로 변환
+    */
+    function formatDuration(milliseconds) {
+      if (milliseconds <= 0) {
+        return "00:00:00";
+      }
+
+      const totalSeconds = Math.floor(milliseconds / 1000);
+
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      return `${twoDigits(hours)}:${twoDigits(minutes)}:${twoDigits(seconds)}`;
+    }
+
+    /*
+      오늘 날짜의 특정 시간 만들기
+      예: 오늘 08:40
+    */
+    function createTodayTime(timeText, baseDate = new Date()) {
+      const [hour, minute] = timeText.split(":").map(Number);
+
+      const result = new Date(baseDate);
+      result.setHours(hour, minute, 0, 0);
+
+      return result;
+    }
+
+    /*
+      시험 일정에 해당하는 실제 날짜와 시간 정보 추가
+    */
+    function getScheduleDateInfo(item, now) {
+      return {
+        startDate: createTodayTime(item.start, now),
+        endDate: createTodayTime(item.end, now)
+      };
+    }
+
+    /*
+      비프음 만들기
+      별도 mp3 파일 없이 브라우저에서 직접 소리를 생성
+    */
+    function playBeep(count = 1, frequency = 880) {
+      if (!soundEnabled || !audioContext) {
+        return;
+      }
+
+      let index = 0;
+
+      function beepOnce() {
+        if (index >= count) {
+          return;
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+
+        gainNode.gain.setValueAtTime(0.0001, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.5,
+          audioContext.currentTime + 0.02
+        );
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.0001,
+          audioContext.currentTime + 0.35
+        );
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.35);
+
+        index++;
+
+        setTimeout(beepOnce, 500);
+      }
+
+      beepOnce();
+    }
+
+    /*
+      안내방송
+    */
+    function speak(message) {
+      if (!soundEnabled) {
+        return;
+      }
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+
+        const speech = new SpeechSynthesisUtterance(message);
+        speech.lang = "ko-KR";
+        speech.rate = 0.95;
+        speech.pitch = 1;
+        speech.volume = 1;
+
+        window.speechSynthesis.speak(speech);
       }
     }
 
-    // 종소리 활성화 상태이고 정각이 되면 멜로디 재생
-    // soundEnabled가 true여야 하고, 정확히 t.start 시간에 s가 "00"이어야 함
-    if (soundEnabled && s === "00" && hm === t.start) {
-        playMelody(); // 이미 getOrCreateAudioContext()와 soundEnabled가 ensureAudioContextAndPlayBell()에서 처리되므로 playMelody만 호출
-    }
-  });
-}
+    /*
+      소리 활성화
+    */
+    soundButton.addEventListener("click", function () {
+      try {
+        audioContext = new (
+          window.AudioContext || window.webkitAudioContext
+        )();
 
-setInterval(tick, 1000);
-</script>
+        if (audioContext.state === "suspended") {
+          audioContext.resume();
+        }
+
+        soundEnabled = true;
+
+        soundStateElement.textContent =
+          "✅ 소리가 활성화되었습니다.";
+
+        soundButton.textContent = "✅ 소리 활성화 완료";
+
+        playBeep(1, 700);
+        speak("소리가 활성화되었습니다.");
+      } catch (error) {
+        soundStateElement.textContent =
+          "❌ 이 브라우저에서는 소리를 사용할 수 없습니다.";
+      }
+    });
+
+    /*
+      비프음 테스트
+    */
+    testButton.addEventListener("click", function () {
+      if (!soundEnabled) {
+        alert("먼저 소리 활성화 버튼을 눌러주세요.");
+        return;
+      }
+
+      playBeep(3, 900);
+      speak("비프음 테스트입니다.");
+    });
+
+    /*
+      시간표 화면 만들기
+    */
+    function renderSchedule() {
+      scheduleListElement.innerHTML = "";
+
+      examSchedule.forEach((item, index) => {
+        const scheduleItem = document.createElement("div");
+
+        scheduleItem.id = `schedule-${index}`;
+        scheduleItem.className = `schedule-item ${item.type}`;
+
+        scheduleItem.innerHTML = `
+          <div class="schedule-time">
+            ${item.start}<br>~<br>${item.end}
+          </div>
+
+          <div>
+            <div class="schedule-name">
+              ${item.name}
+            </div>
+
+            <div class="schedule-type">
+              ${item.type === "exam" ? "시험" : "쉬는 시간"}
+            </div>
+          </div>
+        `;
+
+        scheduleListElement.appendChild(scheduleItem);
+      });
+    }
+
+    /*
+      현재 시간표 상태 찾기
+    */
+    function findCurrentSchedule(now) {
+      const currentMinutes = getCurrentMinutes(now);
+
+      for (let i = 0; i < examSchedule.length; i++) {
+        const item = examSchedule[i];
+
+        const startMinutes = timeToMinutes(item.start);
+        const endMinutes = timeToMinutes(item.end);
+
+        if (
+          currentMinutes >= startMinutes &&
+          currentMinutes < endMinutes
+        ) {
+          return {
+            item,
+            index: i
+          };
+        }
+      }
+
+      return null;
+    }
+
+    /*
+      시험 시작 및 종료 안내방송 처리
+    */
+    function checkAnnouncements(now) {
+      examSchedule.forEach((item, index) => {
+        const startDate = createTodayTime(item.start, now);
+        const endDate = createTodayTime(item.end, now);
+
+        const dateKey = now.toLocaleDateString("ko-KR");
+
+        const startKey = `${dateKey}-${index}-start`;
+        const endKey = `${dateKey}-${index}-end`;
+
+        /*
+          시작 시간과 현재 시간이 같은 분일 때
+        */
+        if (
+          now.getHours() === startDate.getHours() &&
+          now.getMinutes() === startDate.getMinutes() &&
+          now.getSeconds() < 2 &&
+          !announcedEvents.has(startKey)
+        ) {
+          announcedEvents.add(startKey);
+
+          if (item.type === "exam") {
+            playBeep(3, 1000);
+            speak(`${item.name} 시험을 시작합니다.`);
+          } else {
+            playBeep(1, 700);
+            speak(`${item.name}입니다.`);
+          }
+        }
+
+        /*
+          종료 시간과 현재 시간이 같은 분일 때
+        */
+        if (
+          now.getHours() === endDate.getHours() &&
+          now.getMinutes() === endDate.getMinutes() &&
+          now.getSeconds() < 2 &&
+          !announcedEvents.has(endKey)
+        ) {
+          announcedEvents.add(endKey);
+
+          if (item.type === "exam") {
+            playBeep(5, 1200);
+            speak(`${item.name} 시험이 종료되었습니다.`);
+          }
+        }
+      });
+    }
+
+    /*
+      화면 갱신
+    */
+    function updateTimer() {
+      const now = new Date();
+
+      const year = now.getFullYear();
+      const month = twoDigits(now.getMonth() + 1);
+      const date = twoDigits(now.getDate());
+      const dayNames = [
+        "일요일",
+        "월요일",
+        "화요일",
+        "수요일",
+        "목요일",
+        "금요일",
+        "토요일"
+      ];
+
+      const day = dayNames[now.getDay()];
+
+      currentDateElement.textContent =
+        `${year}년 ${month}월 ${date}일 ${day}`;
+
+      currentTimeElement.textContent =
+        `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}:${twoDigits(now.getSeconds())}`;
+
+      const currentSchedule = findCurrentSchedule(now);
+
+      /*
+        현재 시험 또는 쉬는 시간인 경우
+      */
+      if (currentSchedule) {
+        const item = currentSchedule.item;
+        const index = currentSchedule.index;
+
+        const startDate = createTodayTime(item.start, now);
+        const endDate = createTodayTime(item.end, now);
+
+        const totalTime = endDate - startDate;
+        const remainingTime = endDate - now;
+        const elapsedTime = now - startDate;
+
+        const progress = Math.min(
+          100,
+          Math.max(0, (elapsedTime / totalTime) * 100)
+        );
+
+        progressBarElement.style.width = `${progress}%`;
+
+        countdownElement.textContent =
+          formatDuration(remainingTime);
+
+        startTimeElement.textContent = item.start;
+        endTimeElement.textContent = item.end;
+        examNameElement.textContent = item.name;
+
+        if (item.type === "exam") {
+          statusElement.textContent = "📝 시험 진행 중";
+          statusElement.style.color = "#bfdbfe";
+        } else {
+          statusElement.textContent = "☕ 쉬는 시간";
+          statusElement.style.color = "#86efac";
+        }
+
+        countdownElement.classList.remove("warning", "danger");
+
+        /*
+          시험 종료 5분 전에는 주황색
+        */
+        if (
+          item.type === "exam" &&
+          remainingTime <= 5 * 60 * 1000
+        ) {
+          countdownElement.classList.add("warning");
+        }
+
+        /*
+          시험 종료 1분 전에는 빨간색
+        */
+        if (
+          item.type === "exam" &&
+          remainingTime <= 60 * 1000
+        ) {
+          countdownElement.classList.remove("warning");
+          countdownElement.classList.add("danger");
+        }
+
+        /*
+          현재 일정 강조
+        */
+        examSchedule.forEach((_, scheduleIndex) => {
+          const element = document.getElementById(
+            `schedule-${scheduleIndex}`
+          );
+
+          element.classList.remove("active", "finished");
+
+          if (scheduleIndex < index) {
+            element.classList.add("finished");
+          }
+        });
+
+        document
+          .getElementById(`schedule-${index}`)
+          .classList.add("active");
+      }
+
+      /*
+        현재 일정이 없는 경우
+      */
+      else {
+        const currentMinutes = getCurrentMinutes(now);
+        const nextSchedule = examSchedule.find(item => {
+          return timeToMinutes(item.start) > currentMinutes;
+        });
+
+        progressBarElement.style.width = "0%";
+        countdownElement.classList.remove("warning", "danger");
+
+        startTimeElement.textContent = "-";
+        endTimeElement.textContent = "-";
+
+        if (nextSchedule) {
+          const nextStartDate = createTodayTime(
+            nextSchedule.start,
+            now
+          );
+
+          statusElement.textContent = "⏳ 다음 일정 대기 중";
+          statusElement.style.color = "#facc15";
+
+          examNameElement.textContent =
+            `다음 일정: ${nextSchedule.name}`;
+
+          countdownElement.textContent =
+            formatDuration(nextStartDate - now);
+        } else {
+          statusElement.textContent = "✅ 오늘 일정 종료";
+          statusElement.style.color = "#86efac";
+
+          examNameElement.textContent =
+            "모든 시험이 끝났습니다.";
+
+          countdownElement.textContent = "00:00:00";
+        }
+
+        examSchedule.forEach((item, scheduleIndex) => {
+          const element = document.getElementById(
+            `schedule-${scheduleIndex}`
+          );
+
+          const endMinutes = timeToMinutes(item.end);
+
+          element.classList.remove("active");
+
+          if (endMinutes <= currentMinutes) {
+            element.classList.add("finished");
+          } else {
+            element.classList.remove("finished");
+          }
+        });
+      }
+
+      checkAnnouncements(now);
+    }
+
+    /*
+      처음 시간표 표시
+    */
+    renderSchedule();
+
+    /*
+      0.2초마다 화면을 갱신하지만
+      시간 계산은 항상 실제 Date 객체를 사용함
+    */
+    updateTimer();
+    setInterval(updateTimer, 200);
+  </script>
 
 </body>
 </html>
